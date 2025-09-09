@@ -14,7 +14,7 @@ faq_answers = {
 # Simple rule-based response
 import openai
 
-openai.api_key = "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"
+openai.api_key = "sk..."
 
 def get_response(message):
     response = openai.ChatCompletion.create(
