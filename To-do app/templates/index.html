@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <title>Simple To-Do Manager</title>
+    <style>
+    body {
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        background-color: #f8f9fa;
+        margin: 0;
+        padding: 2em;
+        display: flex;
+        justify-content: center;
+        align-items: flex-start;
+        min-height: 100vh;
+    }
+
+    .container {
+        width: 100%;
+        max-width: 600px;
+        background-color: #ffffff;
+        padding: 2em;
+        border-radius: 12px;
+        box-shadow: 0 0 12px rgba(0, 0, 0, 0.1);
+    }
+
+    h2 {
+        text-align: center;
+        color: #343a40;
+        margin-bottom: 1em;
+    }
+
+    input[type="text"] {
+        width: calc(100% - 100px);
+        padding: 10px;
+        border: 1px solid #ced4da;
+        border-radius: 6px;
+        font-size: 16px;
+    }
+
+    button {
+        padding: 10px 16px;
+        font-size: 15px;
+        background-color: #007bff;
+        color: white;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+        transition: background-color 0.2s ease-in-out;
+    }
+
+    button:hover {
+        background-color: #0056b3;
+    }
+
+    ul {
+        list-style: none;
+        padding: 0;
+        margin-top: 1.5em;
+    }
+
+    li {
+        background-color: #f1f3f5;
+        padding: 12px;
+        margin-bottom: 10px;
+        border-radius: 6px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    li.completed span {
+        text-decoration: line-through;
+        color: #6c757d;
+    }
+
+    span[contenteditable="true"] {
+        flex-grow: 1;
+        outline: none;
+        cursor: text;
+        padding: 4px;
+    }
+
+    .actions button {
+        margin-left: 8px;
+        background-color: #6c757d;
+    }
+
+    .actions button:hover {
+        background-color: #5a6268;
+    }
+
+    @media (max-width: 500px) {
+        input[type="text"] {
+            width: 100%;
+            margin-bottom: 10px;
+        }
+
+        button {
+            width: 100%;
+        }
+
+        .actions {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .actions button {
+            margin: 5px 0;
+        }
+    }
+</style>
+
+</head>
+<body>
+
+<div class="container">
+        <h2>📝 To-Do Manager</h2>
+
+        <div style="display: flex; gap: 10px;">
+            <input type="text" id="new-task" placeholder="Add new task..." />
+            <button onclick="addTask()">Add</button>
+        </div>
+
+        <ul id="task-list"></ul>
+    </div>
+
+
+
+<script>
+    async function fetchTasks() {
+        const res = await fetch("/tasks");
+        const tasks = await res.json();
+        renderTasks(tasks);
+    }
+
+    function renderTasks(tasks) {
+        const ul = document.getElementById("task-list");
+        ul.innerHTML = "";
+        tasks.forEach(task => {
+            const li = document.createElement("li");
+            li.className = task.completed ? "completed" : "";
+            li.innerHTML = `
+                <span contenteditable="true" onblur="editTask(${task.id}, this.innerText)" >${task.title}</span>
+                <div class="actions">
+                    <button onclick="toggleComplete(${task.id}, ${task.completed})">${task.completed ? "Undo" : "Done"}</button>
+                    <button onclick="deleteTask(${task.id})">Delete</button>
+                </div>
+            `;
+            ul.appendChild(li);
+        });
+    }
+
+    async function addTask() {
+        const input = document.getElementById("new-task");
+        const title = input.value.trim();
+        if (!title) return alert("Enter task title");
+        await fetch("/tasks", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({title})
+        });
+        input.value = "";
+        fetchTasks();
+    }
+
+    async function editTask(id, title) {
+        title = title.trim();
+        if (!title) return alert("Task title cannot be empty");
+        await fetch(`/tasks/${id}`, {
+            method: "PUT",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({title})
+        });
+        fetchTasks();
+    }
+
+    async function toggleComplete(id, completed) {
+        await fetch(`/tasks/${id}`, {
+            method: "PUT",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({completed: !completed})
+        });
+        fetchTasks();
+    }
+
+    async function deleteTask(id) {
+        if (!confirm("Delete this task?")) return;
+        await fetch(`/tasks/${id}`, { method: "DELETE" });
+        fetchTasks();
+    }
+
+    fetchTasks(); // Load tasks on page load
+</script>
+
+</body>
+</html>
